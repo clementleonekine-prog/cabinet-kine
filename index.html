@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planning Cabinet Kiné</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f2ec;
+    --surface: #fffefa;
+    --border: #e0d9ce;
+    --text: #1a1714;
+    --text-soft: #7a7168;
+    --accent: #2d6a4f;
+    --accent-light: #d8ede3;
+    --shadow: 0 2px 16px rgba(45,106,79,0.09);
+    --c0-bg: #fef3c7; --c0-border: #f59e0b; --c0-text: #78350f;
+    --c1-bg: #fce7f3; --c1-border: #ec4899; --c1-text: #831843;
+    --c2-bg: #ede9fe; --c2-border: #8b5cf6; --c2-text: #4c1d95;
+    --c3-bg: #d1fae5; --c3-border: #10b981; --c3-text: #064e3b;
+    --c4-bg: #dbeafe; --c4-border: #3b82f6; --c4-text: #1e3a8a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    padding: 28px 16px 60px;
+  }
+
+  /* SYNC BANNER */
+  #sync-banner {
+    max-width: 900px;
+    margin: 0 auto 16px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s;
+  }
+  #sync-banner.connecting { background: #fef9c3; border: 1px solid #fde047; color: #713f12; }
+  #sync-banner.live       { background: #d1fae5; border: 1px solid #6ee7b7; color: #064e3b; }
+  #sync-banner.saving     { background: #e0f2fe; border: 1px solid #7dd3fc; color: #0c4a6e; }
+  #sync-banner.error      { background: #fee2e2; border: 1px solid #fca5a5; color: #7f1d1d; }
+  .sync-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+  .connecting .sync-dot { background: #eab308; animation: pulse 1s infinite; }
+  .live       .sync-dot { background: #10b981; }
+  .saving     .sync-dot { background: #0ea5e9; animation: pulse 0.5s infinite; }
+  .error      .sync-dot { background: #ef4444; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  header {
+    max-width: 900px;
+    margin: 0 auto 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .header-title h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.4rem, 3.5vw, 2rem);
+    color: var(--accent);
+  }
+  .header-title p { font-size: 0.8rem; color: var(--text-soft); margin-top: 2px; font-weight: 300; }
+
+  .table-wrap {
+    max-width: 900px;
+    margin: 0 auto;
+    background: var(--surface);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  table { width: 100%; min-width: 560px; border-collapse: collapse; }
+
+  thead th {
+    padding: 11px 6px;
+    font-size: 0.72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.07em;
+    color: var(--text-soft); background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    text-align: center; white-space: nowrap;
+  }
+  thead th.name-h { text-align: left; padding-left: 16px; min-width: 100px; width: 100px; }
+
+  .subhead th {
+    padding: 5px 4px; font-size: 0.6rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    border-bottom: 2px solid var(--border); text-align: center;
+  }
+  .subhead .sh-name { background: var(--bg); }
+  .subhead .sh-m { background: #fffbeb; color: #78350f; border-bottom-color: #fcd34d; }
+  .subhead .sh-a { background: #f0f9ff; color: #0c4a6e; border-bottom-color: #7dd3fc; }
+
+  tbody td { border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+
+  .name-cell {
+    padding: 10px 8px 10px 16px; font-weight: 600;
+    font-size: 0.86rem; white-space: nowrap;
+  }
+  .name-cell .role { display: block; font-size: 0.62rem; font-weight: 400; margin-top: 1px; opacity: 0.7; }
+
+  tr.row-0 .name-cell { background: var(--c0-bg); border-left: 3px solid var(--c0-border); color: var(--c0-text); }
+  tr.row-1 .name-cell { background: var(--c1-bg); border-left: 3px solid var(--c1-border); color: var(--c1-text); }
+  tr.row-2 .name-cell { background: var(--c2-bg); border-left: 3px solid var(--c2-border); color: var(--c2-text); }
+  tr.row-3 .name-cell { background: var(--c3-bg); border-left: 3px solid var(--c3-border); color: var(--c3-text); }
+  tr.row-4 .name-cell { background: var(--c4-bg); border-left: 3px solid var(--c4-border); color: var(--c4-text); }
+
+  .slot-cell { padding: 5px 4px; text-align: center; width: 72px; }
+
+  .half-btn {
+    width: 100%; padding: 6px 3px; border-radius: 8px;
+    border: 1.5px solid var(--border); background: #f0ede8;
+    color: var(--text-soft); font-family: 'DM Sans', sans-serif;
+    font-size: 0.68rem; font-weight: 500; cursor: pointer;
+    transition: all 0.15s; display: flex; flex-direction: column;
+    align-items: center; gap: 1px; line-height: 1.2;
+  }
+  .half-btn .ico { font-size: 0.8rem; }
+  .half-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  tr.row-0 .half-btn.matin.active  { background: var(--c0-bg); border-color: var(--c0-border); color: var(--c0-text); font-weight: 600; }
+  tr.row-1 .half-btn.matin.active  { background: var(--c1-bg); border-color: var(--c1-border); color: var(--c1-text); font-weight: 600; }
+  tr.row-2 .half-btn.matin.active  { background: var(--c2-bg); border-color: var(--c2-border); color: var(--c2-text); font-weight: 600; }
+  tr.row-3 .half-btn.matin.active  { background: var(--c3-bg); border-color: var(--c3-border); color: var(--c3-text); font-weight: 600; }
+  tr.row-4 .half-btn.matin.active  { background: var(--c4-bg); border-color: var(--c4-border); color: var(--c4-text); font-weight: 600; }
+
+  tr.row-0 .half-btn.aprem.active  { background: #fde68a; border-color: var(--c0-border); color: var(--c0-text); font-weight: 600; }
+  tr.row-1 .half-btn.aprem.active  { background: #fbcfe8; border-color: var(--c1-border); color: var(--c1-text); font-weight: 600; }
+  tr.row-2 .half-btn.aprem.active  { background: #ddd6fe; border-color: var(--c2-border); color: var(--c2-text); font-weight: 600; }
+  tr.row-3 .half-btn.aprem.active  { background: #a7f3d0; border-color: var(--c3-border); color: var(--c3-text); font-weight: 600; }
+  tr.row-4 .half-btn.aprem.active  { background: #bfdbfe; border-color: var(--c4-border); color: var(--c4-text); font-weight: 600; }
+
+  tr.row-0 .half-btn:hover { background: var(--c0-bg); border-color: var(--c0-border); color: var(--c0-text); }
+  tr.row-1 .half-btn:hover { background: var(--c1-bg); border-color: var(--c1-border); color: var(--c1-text); }
+  tr.row-2 .half-btn:hover { background: var(--c2-bg); border-color: var(--c2-border); color: var(--c2-text); }
+  tr.row-3 .half-btn:hover { background: var(--c3-bg); border-color: var(--c3-border); color: var(--c3-text); }
+  tr.row-4 .half-btn:hover { background: var(--c4-bg); border-color: var(--c4-border); color: var(--c4-text); }
+
+  .total-row td {
+    background: var(--bg); padding: 8px 4px;
+    text-align: center; border-top: 2px solid var(--border);
+  }
+  .total-row .name-cell {
+    font-size: 0.72rem; color: var(--text-soft); font-weight: 400;
+    font-style: italic; background: var(--bg); border-left: none;
+  }
+  .count-pill {
+    display: inline-flex; flex-direction: column; align-items: center;
+    border-radius: 8px; padding: 3px 6px; min-width: 60px;
+    border: 1px solid var(--border); background: var(--surface);
+  }
+  .count-pill.m { background: #fffbeb; border-color: #fcd34d; }
+  .count-pill.a { background: #f0f9ff; border-color: #7dd3fc; }
+  .count-pill .cp-n { font-size: 0.8rem; font-weight: 700; }
+  .count-pill.m .cp-n { color: #78350f; }
+  .count-pill.a .cp-n { color: #0c4a6e; }
+  .count-pill .cp-s { font-size: 0.58rem; color: var(--text-soft); }
+
+  .summary-wrap {
+    max-width: 900px; margin: 18px auto 0;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px;
+  }
+  .sc { border-radius: 13px; padding: 13px 15px; box-shadow: var(--shadow); border: 1.5px solid; }
+  .sc-0 { background: var(--c0-bg); border-color: var(--c0-border); }
+  .sc-1 { background: var(--c1-bg); border-color: var(--c1-border); }
+  .sc-2 { background: var(--c2-bg); border-color: var(--c2-border); }
+  .sc-3 { background: var(--c3-bg); border-color: var(--c3-border); }
+  .sc-4 { background: var(--c4-bg); border-color: var(--c4-border); }
+  .sc-name { font-size: 0.82rem; font-weight: 700; margin-bottom: 7px; }
+  .sc-0 .sc-name { color: var(--c0-text); }
+  .sc-1 .sc-name { color: var(--c1-text); }
+  .sc-2 .sc-name { color: var(--c2-text); }
+  .sc-3 .sc-name { color: var(--c3-text); }
+  .sc-4 .sc-name { color: var(--c4-text); }
+  .sc-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
+  .sc-lbl { font-size: 0.65rem; color: var(--text-soft); }
+  .sc-val { font-size: 0.72rem; font-weight: 600; color: var(--text); }
+  .sc-total { font-size: 0.82rem; font-weight: 700; text-align: center; margin-top: 7px; padding-top: 6px; border-top: 1px solid rgba(0,0,0,0.08); color: var(--text); }
+
+  .note {
+    max-width: 900px; margin: 12px auto 0;
+    font-size: 0.68rem; color: var(--text-soft); text-align: center;
+  }
+  .note span {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 3px 14px;
+  }
+</style>
+</head>
+<body>
+
+<div id="sync-banner" class="connecting">
+  <div class="sync-dot"></div>
+  <span id="sync-text">Connexion à la base de données…</span>
+</div>
+
+<header>
+  <div class="header-title">
+    <h1>Planning Cabinet</h1>
+    <p>Semaine type · Modifications visibles par tous en temps réel</p>
+  </div>
+</header>
+
+<div class="table-wrap">
+  <table>
+    <thead id="thead"></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<div class="summary-wrap" id="summary"></div>
+<div class="note"><span>☀ Matin : 15 RDV / praticien (8h–12h40) &nbsp;·&nbsp; 🌤 Après-midi : 12 RDV / praticien (15h–19h)</span></div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDCgnSmEWebqD2F_YWYtskXflTkfTm5rkc",
+  authDomain: "planning-type-cabinet.firebaseapp.com",
+  databaseURL: "https://planning-type-cabinet-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "planning-type-cabinet",
+  storageBucket: "planning-type-cabinet.firebasestorage.app",
+  messagingSenderId: "531195349225",
+  appId: "1:531195349225:web:ea74241e668d57a91b8878"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+const planningRef = ref(db, 'semaine-type');
+
+// ── CONFIG ──
+const PEOPLE = [
+  { id: 'clem',    name: 'Clem',    role: 'Responsable' },
+  { id: 'pauline', name: 'Pauline', role: 'Kinésithérapeute' },
+  { id: 'jb',      name: 'JB',      role: 'Kinésithérapeute' },
+  { id: 'matteo',  name: 'Mattéo',  role: 'Kinésithérapeute' },
+  { id: 'nouveau', name: 'Nouveau', role: 'Kinésithérapeute' },
+];
+const DAYS    = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi'];
+const SLOTS_M = 15;
+const SLOTS_A = 12;
+
+let data = {};
+let ready = false;
+
+// ── SYNC BANNER ──
+function setBanner(state, text) {
+  const b = document.getElementById('sync-banner');
+  b.className = state;
+  document.getElementById('sync-text').textContent = text;
+}
+
+// ── DEFAULT DATA ──
+function defaultData() {
+  const d = {};
+  PEOPLE.forEach(p => {
+    d[p.id] = {};
+    for (let i = 0; i < 5; i++) d[p.id][i] = { m: false, a: false };
+  });
+  return d;
+}
+
+// ── RENDER ──
+function render() {
+  // THEAD
+  let th = '<tr><th class="name-h">Praticien</th>';
+  DAYS.forEach(day => { th += `<th colspan="2">${day}</th>`; });
+  th += '</tr><tr class="subhead"><th class="sh-name"></th>';
+  DAYS.forEach(() => { th += `<th class="sh-m">☀ Matin</th><th class="sh-a">🌤 A-midi</th>`; });
+  th += '</tr>';
+  document.getElementById('thead').innerHTML = th;
+
+  // TBODY
+  let html = '';
+  PEOPLE.forEach((p, pi) => {
+    html += `<tr class="row-${pi}"><td class="name-cell">${p.name}<span class="role">${p.role}</span></td>`;
+    DAYS.forEach((_, di) => {
+      const s = (data[p.id] && data[p.id][di]) ? data[p.id][di] : { m: false, a: false };
+      html += `
+        <td class="slot-cell">
+          <button class="half-btn matin${s.m ? ' active' : ''}" data-p="${p.id}" data-d="${di}" data-h="m" ${!ready ? 'disabled' : ''}>
+            <span class="ico">${s.m ? '✓' : '–'}</span>${s.m ? 'Présent·e' : 'Absent·e'}
+          </button>
+        </td>
+        <td class="slot-cell">
+          <button class="half-btn aprem${s.a ? ' active' : ''}" data-p="${p.id}" data-d="${di}" data-h="a" ${!ready ? 'disabled' : ''}>
+            <span class="ico">${s.a ? '✓' : '–'}</span>${s.a ? 'Présent·e' : 'Absent·e'}
+          </button>
+        </td>`;
+    });
+    html += '</tr>';
+  });
+
+  // TOTAL ROW
+  html += '<tr class="total-row"><td class="name-cell">Capacité totale</td>';
+  DAYS.forEach((_, di) => {
+    let cm = 0, ca = 0;
+    PEOPLE.forEach(p => {
+      const s = (data[p.id] && data[p.id][di]) ? data[p.id][di] : { m: false, a: false };
+      if (s.m) cm++;
+      if (s.a) ca++;
+    });
+    html += `
+      <td><div class="count-pill m"><span class="cp-n">${cm * SLOTS_M} RDV</span><span class="cp-s">${cm} prat.</span></div></td>
+      <td><div class="count-pill a"><span class="cp-n">${ca * SLOTS_A} RDV</span><span class="cp-s">${ca} prat.</span></div></td>`;
+  });
+  html += '</tr>';
+  document.getElementById('tbody').innerHTML = html;
+
+  // Events
+  document.querySelectorAll('.half-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const { p, d, h } = btn.dataset;
+      if (!data[p]) data[p] = {};
+      if (!data[p][d]) data[p][d] = { m: false, a: false };
+      data[p][+d][h] = !data[p][+d][h];
+      saveToFirebase();
+      render();
+    });
+  });
+
+  // SUMMARY
+  let sc = '';
+  PEOPLE.forEach((p, pi) => {
+    let m = 0, a = 0;
+    for (let d = 0; d < 5; d++) {
+      const s = (data[p.id] && data[p.id][d]) ? data[p.id][d] : { m: false, a: false };
+      if (s.m) m++;
+      if (s.a) a++;
+    }
+    sc += `<div class="sc sc-${pi}">
+      <div class="sc-name">${p.name}</div>
+      <div class="sc-row"><span class="sc-lbl">☀ Matins</span><span class="sc-val">${m}/5 · ${m * SLOTS_M} RDV</span></div>
+      <div class="sc-row"><span class="sc-lbl">🌤 Après-midis</span><span class="sc-val">${a}/5 · ${a * SLOTS_A} RDV</span></div>
+      <div class="sc-total">${m * SLOTS_M + a * SLOTS_A} RDV / semaine</div>
+    </div>`;
+  });
+  document.getElementById('summary').innerHTML = sc;
+}
+
+// ── FIREBASE SAVE ──
+function saveToFirebase() {
+  setBanner('saving', 'Sauvegarde en cours…');
+  set(planningRef, data)
+    .then(() => setBanner('live', '🟢 Synchronisé — modifications visibles par tous'))
+    .catch(() => setBanner('error', '❌ Erreur de sauvegarde — vérifie ta connexion'));
+}
+
+// ── FIREBASE LISTEN (temps réel) ──
+onValue(planningRef, (snapshot) => {
+  const val = snapshot.val();
+  data = val ? val : defaultData();
+  ready = true;
+  setBanner('live', '🟢 Connecté — modifications visibles par tous en temps réel');
+  render();
+}, (error) => {
+  setBanner('error', '❌ Impossible de se connecter à la base de données');
+  data = defaultData();
+  ready = true;
+  render();
+});
+
+</script>
+</body>
+</html>
